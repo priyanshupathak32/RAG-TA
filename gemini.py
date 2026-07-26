@@ -1,8 +1,9 @@
 import os
 import json
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
-MODEL_NAME = "gemini-2.5-flash-latest"
+MODEL_NAME = "gemini-2.5-flash"
 
 SYSTEM_PROMPT = """
 You are a data extraction and analysis assistant.
@@ -31,12 +32,11 @@ Do not include explanations, comments, or extra text outside the JSON.
 """
 
 
-def _get_model() -> genai.GenerativeModel:
+def _get_client() -> genai.Client:
     api_key = os.getenv("GENAI_API_KEY")
     if not api_key:
         raise ValueError("GENAI_API_KEY environment variable is not set.")
-    genai.configure(api_key=api_key)
-    return genai.GenerativeModel(MODEL_NAME)
+    return genai.Client(api_key=api_key)
 
 
 def _ensure_file(path: str) -> None:
@@ -92,10 +92,11 @@ Only return JSON like:
 Do not try to solve the questions. In metadata also add JSON answer format if present.
 """
 
-    model = _get_model()
-    response = model.generate_content(
-        [SYSTEM_PROMPT, user_prompt],
-        generation_config=genai.types.GenerationConfig(
+    client = _get_client()
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=[SYSTEM_PROMPT, user_prompt],
+        config=types.GenerateContentConfig(
             response_mime_type="application/json"
         ),
     )
@@ -108,6 +109,8 @@ async def answer_with_data(question_text, folder="uploads"):
     metadata_path = os.path.join(folder, "metadata.txt")
     with open(metadata_path, "r") as f:
         metadata = f.read()
+
+    system_prompt2 = SYSTEM_PROMPT2.format(folder=folder)
 
     user_prompt = f"""
 Question:
@@ -131,12 +134,11 @@ Follow the answer format and save the answer to result as a JSON file.
 
     _ensure_file(os.path.join(folder, "result.json"))
 
-    model = _get_model()
-    system_prompt2 = SYSTEM_PROMPT2.format(folder=folder)
-
-    response = model.generate_content(
-        [system_prompt2, user_prompt],
-        generation_config=genai.types.GenerationConfig(
+    client = _get_client()
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=[system_prompt2, user_prompt],
+        config=types.GenerateContentConfig(
             response_mime_type="application/json"
         ),
     )
