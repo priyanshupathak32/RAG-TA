@@ -1,139 +1,100 @@
-# Read this file everything will happen on its own.
+# RAG-TA
 
-`Note: try to use linux distro or install WSL(subsystem for linux) on windows.`
+An AI-powered Teaching Assistant that accepts file uploads, scrapes/reads data, and answers questions using Gemini 2.5 Flash.
+
+---
 
 ## 🚀 Features
-- Automatically installs dependencies from `requirements.txt`
-- Installs ngrok if not already installed
-- Starts `uvicorn` server
-- Exposes your local server publicly via ngrok
-- Clean shutdown with **Ctrl+C**
----
-
-## 📦 Prerequisites
-Make sure you have:
-- **Python 3.8+** installed
-- **pip** installed
+- Upload files and ask questions about them
+- Automatically scrapes or reads data to answer queries
+- Powered by **Gemini 2.5 Flash**
+- REST API built with **FastAPI**
+- Simple HTML frontend included
 
 ---
 
+## 🔑 Prerequisites
 
-## 🔑 Getting Credentials
-1. **Google API Key**  
-   Get your key here:  
-   [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-
-2. **ngrok Auth Token**  
-   Register and get your token here:  
-   [https://ngrok.com/](https://ngrok.com/)
-
-   ## ONLY COPY SELECTED PART
-   ![ngrog screenshot](photos/ngrok_ss.png)
+- **Google API Key** → [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
 
 ---
 
+## ☁️ Option 1: Deploy on Render (Recommended — Free, Always-On)
 
-## 🛠️ Installation: Just execute this file and enter your credentials
+1. Fork or push this repo to your GitHub
+2. Go to [render.com](https://render.com) → **New** → **Web Service**
+3. Connect your GitHub repo — Render auto-detects the `Dockerfile`
+4. Add environment variable:
+   ```
+   GENAI_API_KEY = your_google_api_key
+   ```
+5. Click **Deploy**
 
-### 1. Make the script executable
-```bash
-chmod +x start.sh
+Your API will be live at:
+```
+https://<your-app>.onrender.com/api
 ```
 
-### 2. Then run the script 
-```bash
-./start.sh
-```
-
+> **Note:** Free tier sleeps after 15 min of inactivity. First request after sleep takes ~30s to wake up.
 
 ---
 
-# Lastly copy paste the public url
-Also don't forgot to add "/api" after the url.
+## 🖥️ Option 2: Run Locally with ngrok
 
-- ### public link
+### Prerequisites
+- Python 3.8+
+- ngrok account → [ngrok.com](https://ngrok.com)
 
-eg: https://dd0b98d2abc3.ngrok-free.app
-![public link](photos/final_public_link.png)
+### Setup
 
-- ### Add "/api"
-
-## Final link: public link + "/api"
-
-eg:  https://dd0b98d2abc3.ngrok-free.app/api
-
-`Note: This url will be different every time you restart the server. so use below method to get a static url.`
-
-# Static Url
-- Go to this(https://dashboard.ngrok.com/domains) website and claim you free static url.
-
-- and after that modify the start.sh file's last line. like this
-
-- Before
-![before](photos/before.png)
-
-- After 
-![after](photos/after.png)
-
-## Environment Variables Setup
-
-This project loads environment variables from a file named `env_variables.txt` located in the project root.
-
-**How to use:**
-
-1. Create a file called `env_variables.txt` in the project directory.
-2. Add your variables in the format:
+1. Create `env_variables.txt` in the project root:
    ```
    GENAI_API_KEY=your_google_api_key
    NGROK_AUTHTOKEN=your_ngrok_authtoken
-   # You can add more variables as needed
    ```
-3. When you run `start.sh`, these variables will be automatically loaded and exported to your environment.
 
+2. Make the script executable and run:
+   ```bash
+   chmod +x start.sh
+   ./start.sh
+   ```
 
+3. Copy the public ngrok URL and append `/api`:
+   ```
+   https://xxxx.ngrok-free.app/api
+   ```
 
-# Testing
-## 🌐 Using the Frontend
-
-A simple HTML frontend is provided for uploading multiple files and viewing API responses.
-
-### How to use:
-
-1. Make sure your FastAPI server is running and accessible (e.g., via ngrok).
-2. Open `https://xxxxxx.ngrok-free.app` in your browser.
-3. Click the "Choose Files" button and select one or more files.
-4. Click "Submit" to upload the files(you can select multiple files) to the backend.
-5. The response from the API will be displayed below the form.
-
-![Frontend photo](photos/Frontend.png)
-
-**Note:**  
-- The frontend sends files to the `/api` endpoint of your public URL.
-- You can preview selected file names before uploading.
+> For a static URL, claim a free domain at [dashboard.ngrok.com/domains](https://dashboard.ngrok.com/domains) and update the last line of `start.sh` with `--domain=your-static-domain`.
 
 ---
 
-### Troubleshooting
+## 🌐 Using the Frontend
 
-- If you see "No response yet" or an error, check that your FastAPI server is running and accessible.
-- Make sure the public URL matches your ngrok tunnel and ends with `/api` for direct API
+1. Open your deployment URL in the browser (e.g. `https://your-app.onrender.com`)
+2. Click **Choose Files** and select one or more files
+3. Click **Submit**
+4. The answer will appear below the form
 
+![Frontend](photos/Frontend.png)
 
-# Common Issues
+---
 
-1. ### Uvicorn Server Shutdown Issues
+## 📡 API
 
-**Note:**  
-Sometimes, pressing **Ctrl+C** does not fully stop the Uvicorn server. This can lead to "Internal Server Error" or port conflicts when you try to restart the server.
+**POST** `/api`
 
-**What to do:**  
-- If you still see errors after stopping the script, manually kill any running Uvicorn processes:
-  ```bash
-  pkill -f uvicorn
-  ```
-- Alternatively, you can restart your terminal or system to ensure all processes are stopped.
+- Accepts `multipart/form-data` with one or more files
+- Include a `question.txt` file with your question, or it reads the first uploaded file as the question
+- Returns a JSON response with the answer
 
-**Tip:**  
-Always make sure no old Uvicorn processes are running before starting the
+---
 
-![Uvicorn server stopping](photos/uvicorn_server_stoping.png)
+## 🛠️ Common Issues
+
+**Uvicorn won't stop (local only)**
+```bash
+pkill -f uvicorn
+```
+
+**Environment variable not set**
+Make sure `GENAI_API_KEY` is set — either in `env_variables.txt` (local) or in Render's environment variables (cloud).
